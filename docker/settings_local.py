@@ -41,9 +41,9 @@ DATABASES = {
     }
 }
 
-ELASTICSEARCH_HTTP_PORT = get_env_variable("ESPORT")
+ELASTICSEARCH_HTTP_PORT = int(get_env_variable("ESPORT"))
 ELASTICSEARCH_HOSTS = [
-    {"host": get_env_variable("ESHOST"), "port": ELASTICSEARCH_HTTP_PORT}
+    {"host": get_env_variable("ESHOST"), "port": ELASTICSEARCH_HTTP_PORT, "scheme": "http"}
 ]
 
 USER_ELASTICSEARCH_PREFIX = get_optional_env_variable("ELASTICSEARCH_PREFIX")
@@ -58,3 +58,14 @@ if USER_SECRET_KEY:
     SECRET_KEY = USER_SECRET_KEY
 
 STATIC_ROOT = "/static_root"
+
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": "redis://redis:6379/0",
+    },
+    "user_permission": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": "redis://redis:6379/1",
+    },
+}

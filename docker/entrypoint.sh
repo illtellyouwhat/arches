@@ -18,12 +18,11 @@ display_help() {
 CUSTOM_SCRIPT_FOLDER=${CUSTOM_SCRIPT_FOLDER:-/docker/entrypoint}
 if [[ -z ${ARCHES_PROJECT} ]]; then
 	APP_FOLDER=${ARCHES_ROOT}
-	PACKAGE_JSON_FOLDER=${ARCHES_ROOT}/arches/install
+	PACKAGE_JSON_FOLDER=${ARCHES_ROOT}
 else
 	APP_FOLDER=${WEB_ROOT}/${ARCHES_PROJECT}
-	# due to https://github.com/archesproject/arches/issues/4841, changes were made to npm install
-	# and module deployment. Using the arches install directory for npm.
-	PACKAGE_JSON_FOLDER=${ARCHES_ROOT}/arches/install
+	# In 8.2.x package.json lives at ARCHES_ROOT, not arches/install
+	PACKAGE_JSON_FOLDER=${ARCHES_ROOT}
 fi
 
 # Read modules folder from npm config file
@@ -177,7 +176,7 @@ set_dev_mode() {
 	echo "----- SETTING DEV MODE -----"
 	echo ""
 	cd_arches_root
-	python ${ARCHES_ROOT}/setup.py develop
+	echo "Dev mode: package already installed as editable via pip install -e in Dockerfile"
 }
 
 
@@ -308,6 +307,18 @@ collect_static(){
 	python manage.py collectstatic --noinput
 }
 
+build_frontend() {
+	echo ""
+	echo ""
+	echo "----- BUILDING FRONTEND ASSETS -----"
+	echo ""
+	cd_arches_root
+	# Trigger Django's AppConfig.ready() which auto-generates
+	# frontend_configuration/webpack-metadata.json (required by webpack)
+	python manage.py shell -c "print('frontend configuration generated')"
+	# Now compile the webpack bundle
+	npx cross-env webpack --config ./webpack/webpack.config.dev.js
+}
 
 run_django_server() {
 	echo ""
@@ -350,6 +361,8 @@ run_arches() {
 	fi
 
 	run_custom_scripts
+
+        build_frontend
 
 	if [[ "${DJANGO_MODE}" == "DEV" ]]; then
 		run_django_server
